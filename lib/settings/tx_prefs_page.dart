@@ -8,9 +8,12 @@ import 'package:rekap_rapi/l10n/l10n.dart';
 /// Bawaannya hanya pemasukan dan pengeluaran; catatan utang piutang tersembunyi.
 /// Pilihan berlaku untuk usaha yang sedang dibuka.
 class TxPrefsPage extends StatelessWidget {
-  const TxPrefsPage({super.key, this.businessName});
+  const TxPrefsPage({super.key, this.businessName, this.personal = true});
 
   final String? businessName;
+
+  /// Pembukuan Usaha menyebut uang masuk Penjualan.
+  final bool personal;
 
   @override
   Widget build(BuildContext context) {
@@ -54,8 +57,8 @@ class TxPrefsPage extends StatelessWidget {
                 SoftCard(
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Column(children: [
-                    toggle(tr('Pemasukan'), '', p.txIn,
-                        (v) => set(p.copyWith(txIn: v))),
+                    toggle(personal ? tr('Pemasukan') : tr('Penjualan'), '',
+                        p.txIn, (v) => set(p.copyWith(txIn: v))),
                     const Divider(),
                     toggle(tr('Pengeluaran'), '', p.txOut,
                         (v) => set(p.copyWith(txOut: v))),

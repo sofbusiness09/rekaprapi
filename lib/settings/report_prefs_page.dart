@@ -68,7 +68,7 @@ class ReportPrefsPage extends StatelessWidget {
                           Icons.bar_chart_rounded,
                           personal
                               ? tr('Arus kas')
-                              : tr('Pemasukan dan pengeluaran'),
+                              : tr('Penjualan dan pengeluaran'),
                           p.rpFlow,
                           (v) => set(p.copyWith(rpFlow: v))),
                       const Divider(),

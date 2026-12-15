@@ -725,4 +725,24 @@ const enStrings = <String, String>{
       'No unpaid debts or receivables',
   'Piutang (uang yang akan masuk)': 'Receivables (money coming in)',
   'Utang (uang yang harus dibayar)': 'Debts (money to pay)',
+  'Akun': 'Account',
+  'Pilih pembukuan': 'Choose a book',
+  'Lanjut': 'Next',
+  'Penjualan dan pengeluaran': 'Sales and expenses',
+  'Lewati': 'Skip',
+  'Berikutnya': 'Next',
+  'Mulai': 'Start',
+  'Yang baru': "What's new",
+  'Kalkulator lebih ringkas': 'A tidier calculator',
+  'Kolom yang sedang diisi punya kursor berkedip dan bingkai berwarna. Tekan Lanjut untuk pindah ke kolom angka berikutnya.':
+      'The field you are filling has a blinking caret and a coloured border. Tap Next to move to the next amount field.',
+  'Rekapan lebih berwarna': 'A more colourful Overview',
+  'Grafik per kategori, perubahan dari periode lalu, kalender pengeluaran, dan jatuh tempo utang piutang. Pilih yang tampil di Pengaturan > Tampilan Rekapan.':
+      'Category charts, change from the previous period, a spending calendar and debt due dates. Choose what shows in Settings > Summary view.',
+  'Akun dan pindah pembukuan cepat': 'Account and quick book switching',
+  'Tab Profil kini bernama Akun. Tekan lama tab Akun untuk memilih pembukuan dengan cepat.':
+      'The Profile tab is now called Account. Press and hold it to pick a book quickly.',
+  'Penjualan di Pembukuan Usaha': 'Sales in business books',
+  'Di Pembukuan Usaha, uang masuk kini disebut Penjualan. Pembukuan Pribadi tetap memakai Pemasukan.':
+      'In business books, money in is now called Sales. Personal books still use Income.',
 };

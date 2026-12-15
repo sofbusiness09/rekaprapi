@@ -49,6 +49,7 @@ Future<void> _keys(WidgetTester tester, List<String> labels) async {
 final _android = TargetPlatformVariant.only(TargetPlatform.android);
 
 void main() {
+  _lanjutTests();
   testWidgets('kalkulator menempel di bawah; Simpan tetap terlihat di atasnya',
       (tester) async {
     final (amount, saves) = await _page(tester);
@@ -128,5 +129,77 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('000'), findsNothing);
     expect(find.text('Simpan'), findsOneWidget);
+  }, variant: _android);
+}
+
+Future<(TextEditingController, TextEditingController)> _twoFields(
+    WidgetTester tester) async {
+  tester.view.physicalSize = const Size(1080, 2340);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(() {
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
+  final total = TextEditingController();
+  final cost = TextEditingController();
+  await tester.pumpWidget(MaterialApp(
+    home: Scaffold(
+      body: CalcHost(
+        bottomBar: FilledButton(onPressed: () {}, child: const Text('Simpan')),
+        child: ListView(children: [
+          AmountField(
+              controller: total,
+              autofocus: true,
+              title: 'Total Penjualan',
+              decoration: const InputDecoration(labelText: 'Total')),
+          const SizedBox(height: 12),
+          AmountField(
+              controller: cost,
+              title: 'Harga Modal',
+              decoration: const InputDecoration(labelText: 'Modal')),
+          const SizedBox(height: 12),
+          const TextField(decoration: InputDecoration(labelText: 'Catatan')),
+        ]),
+      ),
+    ),
+  ));
+  await tester.pumpAndSettle();
+  return (total, cost);
+}
+
+bool _caretOn(WidgetTester tester, int index) {
+  final state =
+      tester.state<EditableTextState>(find.byType(EditableText).at(index));
+  return state.widget.focusNode.hasFocus && state.widget.showCursor;
+}
+
+void _lanjutTests() {
+  testWidgets('Lanjut memindahkan ke kolom angka berikutnya; terakhir Selesai',
+      (tester) async {
+    final (total, cost) = await _twoFields(tester);
+    // Kolom pertama aktif: kursor hanya di sana, dan tombol akhir Lanjut.
+    expect(_caretOn(tester, 0), isTrue);
+    expect(_caretOn(tester, 1), isFalse);
+    expect(find.text('Lanjut'), findsOneWidget);
+    expect(find.text('Selesai'), findsNothing);
+
+    await _keys(tester, ['1', '000']);
+    expect(total.text, '1.000');
+    await tester.tap(find.text('Lanjut'));
+    await tester.pumpAndSettle();
+
+    // Pindah ke Harga Modal; tidak ada kolom angka lagi, jadi Selesai.
+    expect(find.text('Harga Modal'), findsOneWidget);
+    expect(_caretOn(tester, 0), isFalse);
+    expect(_caretOn(tester, 1), isTrue);
+    expect(find.text('Selesai'), findsOneWidget);
+    await _keys(tester, ['5', '00']);
+    expect(cost.text, '500');
+    expect(total.text, '1.000');
+
+    await tester.tap(find.text('Selesai'));
+    await tester.pumpAndSettle();
+    expect(find.text('000'), findsNothing);
+    expect(_caretOn(tester, 1), isFalse);
   }, variant: _android);
 }

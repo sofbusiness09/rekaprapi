@@ -22,6 +22,7 @@ class FloatingNavBar extends StatelessWidget {
     required this.onSelected,
     this.onCenter,
     this.centerTooltip = 'Catat',
+    this.onLongPress,
   });
 
   final List<FloatingNavItem> items;
@@ -29,6 +30,9 @@ class FloatingNavBar extends StatelessWidget {
   final ValueChanged<int> onSelected;
   final VoidCallback? onCenter;
   final String centerTooltip;
+
+  /// Tekan lama pada tab ke-i (mis. daftar pembukuan di tab Akun).
+  final ValueChanged<int>? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -56,6 +60,8 @@ class FloatingNavBar extends StatelessWidget {
                     item: items[i],
                     selected: i == selectedIndex,
                     onTap: () => onSelected(i),
+                    onLongPress:
+                        onLongPress == null ? null : () => onLongPress!(i),
                   ),
                 ),
               ],
@@ -89,11 +95,15 @@ class FloatingNavBar extends StatelessWidget {
 
 class _NavButton extends StatelessWidget {
   const _NavButton(
-      {required this.item, required this.selected, required this.onTap});
+      {required this.item,
+      required this.selected,
+      required this.onTap,
+      this.onLongPress});
 
   final FloatingNavItem item;
   final bool selected;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +117,7 @@ class _NavButton extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
         onTap: onTap,
+        onLongPress: onLongPress,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOut,

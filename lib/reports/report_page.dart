@@ -298,21 +298,19 @@ class _ReportPageState extends State<ReportPage> {
                       previous: d.previous,
                       business: widget.business),
                 ),
-                // Staf hanya melihat kartu Pemasukan, Piutang, dan Utang; grafik dan
+                // Staf hanya melihat kartu Penjualan, Piutang, dan Utang; grafik dan
                 // rincian kategori memuat modal dan laba, jadi untuk Pemilik dan Admin.
                 if (widget.business.isPersonal ||
                     widget.business.canSeeProfit) ...[
                   if (prefs.rpFlow) ...[
                     SectionTitle(widget.business.isPersonal
                         ? tr('Arus kas')
-                        : tr('Pemasukan dan pengeluaran')),
+                        : tr('Penjualan dan pengeluaran')),
                     SoftCard(
                       padding: const EdgeInsets.fromLTRB(8, 16, 16, 12),
                       child: _CashFlowChart(
                         buckets: buckets,
-                        inLabel: widget.business.isPersonal
-                            ? tr('Pemasukan')
-                            : tr('Pemasukan'),
+                        inLabel: widget.business.incomeLabel,
                         outLabel: widget.business.isPersonal
                             ? tr('Pengeluaran')
                             : tr('Pengeluaran'),
@@ -337,6 +335,7 @@ class _ReportPageState extends State<ReportPage> {
                         child: CategoryBreakdown(
                       rows: d.byCategory,
                       previous: d.previousByCategory,
+                      incomeName: widget.business.incomeLabel,
                       income: _showIncome,
                       onToggle: (v) => setState(() => _showIncome = v),
                     )),
@@ -453,7 +452,7 @@ class _Kpis extends StatelessWidget {
               sub: _compare())
           : const SizedBox.shrink();
       cards = [
-        _Kpi(tr('Pemasukan'), summary.incomeTotal, Brand.income,
+        _Kpi(business.incomeLabel, summary.incomeTotal, Brand.income,
             Icons.south_west_rounded),
         if (business.canSeeProfit)
           _Kpi(tr('Pengeluaran'), summary.expenseTotal, Brand.expense,

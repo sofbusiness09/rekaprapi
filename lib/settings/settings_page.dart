@@ -29,6 +29,7 @@ import 'members_page.dart';
 import 'settings_repository.dart';
 import 'report_prefs_page.dart';
 import 'tx_prefs_page.dart';
+import '../update/whats_new.dart';
 import 'package:rekap_rapi/l10n/l10n.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -364,7 +365,10 @@ class SettingsPage extends StatelessWidget {
         ListTile(
           leading: const Icon(Icons.receipt_long_outlined),
           title: Text(tr('Tampilan Transaksi')),
-          onTap: () => _push(context, TxPrefsPage(businessName: business.name)),
+          onTap: () => _push(
+              context,
+              TxPrefsPage(
+                  businessName: business.name, personal: business.isPersonal)),
         ),
         ListTile(
           leading: const Icon(Icons.bar_chart_rounded),
@@ -409,6 +413,11 @@ class SettingsPage extends StatelessWidget {
           leading: const Icon(Icons.logout),
           title: Text(tr('Keluar dari akun')),
           onTap: () => _signOut(context),
+        ),
+        ListTile(
+          leading: const Icon(Icons.auto_awesome_rounded),
+          title: Text(tr('Yang baru')),
+          onTap: () => showWhatsNew(context),
         ),
         const _VersionTile(),
         const Divider(),

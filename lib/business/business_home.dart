@@ -25,6 +25,7 @@ import 'app_sidebar.dart';
 import 'business.dart';
 import 'business_controller.dart';
 import 'business_switcher.dart';
+import '../update/whats_new.dart';
 import 'package:rekap_rapi/l10n/l10n.dart';
 
 /// Tab layar lebar: Rekapan (dashboard utama), Transaksi, Utang, dan Pengaturan.
@@ -35,13 +36,13 @@ const _tabs = <(IconData, IconData, String)>[
   (Icons.settings_outlined, Icons.settings_rounded, 'Pengaturan'),
 ];
 
-/// Tab ponsel: tiga tab utama ditambah Profil (pindah pembukuan, Pengaturan).
+/// Tab ponsel: tiga tab utama ditambah Akun (pindah pembukuan, Pengaturan).
 /// Tombol "+" berada di tengah panel bawah.
 const _phoneTabs = <(IconData, IconData, String)>[
   (Icons.bar_chart_outlined, Icons.bar_chart_rounded, 'Rekapan'),
   (Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Transaksi'),
   (Icons.handshake_outlined, Icons.handshake_rounded, 'Utang'),
-  (Icons.person_outline_rounded, Icons.person_rounded, 'Profil'),
+  (Icons.person_outline_rounded, Icons.person_rounded, 'Akun'),
 ];
 
 /// Tab yang punya tombol Catat di layar lebar (tanpa Pengaturan).
@@ -111,6 +112,11 @@ class _BusinessHomeState extends State<BusinessHome> {
       );
     }
     _channel = channel.subscribe();
+
+    // Tur fitur baru muncul sekali setelah aplikasi diperbarui.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) maybeShowWhatsNew(context);
+    });
 
     _backup.addListener(_onBackup);
     // Backup otomatis harian: dijalankan saat pembukuan dibuka bila sudah waktunya.
@@ -395,7 +401,7 @@ class _BusinessHomeState extends State<BusinessHome> {
             debtRepo: _debtRepo,
             changes: _changes),
         ContactsPage(business: _business, repo: _debtRepo, changes: _changes),
-        // Layar lebar: Pengaturan. Ponsel: Profil (Pengaturan dibuka dari sana).
+        // Layar lebar: Pengaturan. Ponsel: Akun (Pengaturan dibuka dari sana).
         if (wide)
           _settingsPage()
         else
@@ -412,7 +418,7 @@ class _BusinessHomeState extends State<BusinessHome> {
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final scheme = Theme.of(context).colorScheme;
 
-    // Nama pembukuan: di ponsel membuka tab Profil (tempat berpindah pembukuan).
+    // Nama pembukuan: di ponsel membuka tab Akun (tempat berpindah pembukuan).
     final title = InkWell(
       borderRadius: BorderRadius.circular(14),
       onTap: () => wide
@@ -536,6 +542,12 @@ class _BusinessHomeState extends State<BusinessHome> {
           ],
           selectedIndex: _tab.clamp(0, _phoneTabs.length - 1),
           onCenter: _catat,
+          // Tekan lama tab Akun: daftar pembukuan saja.
+          onLongPress: (i) {
+            if (i == _phoneTabs.length - 1) {
+              showBookPicker(context, widget.controller);
+            }
+          },
           onSelected: (i) => setState(() {
             _tab = i;
             _settingsOpen = false;

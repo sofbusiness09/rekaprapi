@@ -148,7 +148,63 @@ Future<void> showBusinessSwitcher(
   );
 }
 
-/// Tab Profil di ponsel: pembukuan aktif, daftar pembukuan, tambah pembukuan, gabung
+/// Daftar pembukuan saja (tanpa undangan, tambah, atau Pengaturan), tampil vertikal
+/// dengan foto profil dan nama. Dibuka dengan menekan lama tab Akun.
+Future<void> showBookPicker(
+    BuildContext context, BusinessController controller) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    constraints: const BoxConstraints(maxWidth: 480),
+    builder: (sheetContext) {
+      final theme = Theme.of(sheetContext);
+      final books = controller.businesses;
+      return SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(sheetContext).size.height * 0.7),
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(tr('Pilih pembukuan'),
+                    style: theme.textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w600)),
+              ),
+              for (final b in books)
+                ListTile(
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
+                  selected: b.id == controller.current?.id,
+                  selectedTileColor:
+                      theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
+                  leading:
+                      InitialAvatar(b.name, size: 42, photoUrl: b.photoUrl),
+                  title: Text(b.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  trailing: b.id == controller.current?.id
+                      ? const Icon(Icons.check_circle_rounded,
+                          color: Brand.income)
+                      : null,
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    controller.select(b);
+                  },
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// Tab Akun di ponsel: pembukuan aktif, daftar pembukuan, tambah pembukuan, gabung
 /// dengan kode, Pengaturan, dan keluar akun. Isinya sama dengan lembar pindah
 /// pembukuan, tetapi tampil sebagai halaman.
 class BusinessProfilePanel extends StatelessWidget {
@@ -181,7 +237,7 @@ class _SwitcherSheet extends StatelessWidget {
   final BusinessController controller;
   final VoidCallback? onOpenSettings;
 
-  /// Tampil sebagai tab Profil (bukan lembar): tidak ada yang ditutup saat memilih.
+  /// Tampil sebagai tab Akun (bukan lembar): tidak ada yang ditutup saat memilih.
   final bool embedded;
 
   void _close(BuildContext context) {
@@ -369,7 +425,7 @@ class _SectionLabel extends StatelessWidget {
       );
 }
 
-/// Kartu pembukuan aktif di atas tab Profil.
+/// Kartu pembukuan aktif di atas tab Akun.
 class _CurrentCard extends StatelessWidget {
   const _CurrentCard({required this.business});
 

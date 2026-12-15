@@ -244,10 +244,10 @@ await test('konfirmasi utang piutang menandai kontak baru', () => {
 await test('ringkasan: pemilik, staf, dan pribadi', () => {
   const s = { income_total: 150000, expense_total: 95000, net: 55000, receivable_open: 1000, payable_open: 0 };
   const owner = formatReport('Hari ini', { name: 'Toko', kind: 'business', role: 'owner' }, s);
-  assert.match(owner, /Pemasukan: Rp150\.000\nPengeluaran: Rp95\.000\nLaba: Rp55\.000/);
+  assert.match(owner, /Penjualan: Rp150\.000\nPengeluaran: Rp95\.000\nLaba: Rp55\.000/);
   const staff = formatReport('Hari ini', { name: 'Toko', kind: 'business', role: 'staff' },
     { income_total: 150000, receivable_open: 1000, payable_open: 0 });
-  assert.match(staff, /Pemasukan: Rp150\.000/);
+  assert.match(staff, /Penjualan: Rp150\.000/);
   assert.doesNotMatch(staff, /Laba|Pengeluaran|Rugi/);
   assert.match(formatReport('x', { name: 'T', kind: 'business', role: 'admin' }, { ...s, net: -5 }), /Rugi: Rp5/);
   const personal = formatReport('Hari ini', { name: 'Dompet', kind: 'personal', role: 'owner' },
@@ -383,7 +383,7 @@ await test('mata uang: simbol, pemisah, spasi, dan kode tak dikenal', () => {
 await test('ringkasan dan konfirmasi memakai mata uang pembukuan', () => {
   const biz = { name: 'Toko Dubai', kind: 'business', role: 'owner', currency: 'AED' };
   assert.match(formatReport('Hari ini', biz, { income_total: 1500, expense_total: 500, net: 1000 }),
-    /Pemasukan: AED 1,500[\s\S]*Laba: AED 1,000/);
+    /Penjualan: AED 1,500[\s\S]*Laba: AED 1,000/);
   assert.match(describe({ kind: 'sale', amount: 300, cost: 200 }, biz),
     /Jumlah: AED 300\nModal: AED 200\nKeuntungan: AED 100/);
   assert.match(formatDue([{ name: 'Ali', kind: 'receivable', remaining: 700, due_date: '2026-11-20' }],
@@ -421,7 +421,7 @@ await test('laporan harian hanya dengan rahasia penjadwal', async () => {
   assert.deepEqual(await ok.json(), { ok: true, sent: 1, total: 1 });
   const sent = calls.find((c) => c.tg === 'sendMessage').body;
   assert.equal(sent.chat_id, 55);
-  assert.match(sent.text, /Ringkasan hari ini[\s\S]*Pemasukan: Rp9\.000[\s\S]*Jatuh tempo[\s\S]*\/laporan/);
+  assert.match(sent.text, /Ringkasan hari ini[\s\S]*Penjualan: Rp9\.000[\s\S]*Jatuh tempo[\s\S]*\/laporan/);
   assert.doesNotMatch(sent.text, /Laba/);
 });
 

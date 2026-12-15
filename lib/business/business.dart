@@ -40,6 +40,9 @@ class Business {
   /// Pembukuan pribadi: tanpa penjualan, harga modal, dan keuntungan.
   bool get isPersonal => kind == BusinessKind.personal;
 
+  /// Nama uang yang masuk: Pembukuan Usaha menyebutnya Penjualan, Pribadi Pemasukan.
+  String get incomeLabel => isPersonal ? tr('Pemasukan') : tr('Penjualan');
+
   /// Modal, keuntungan, dan laba hanya untuk Pemilik dan Admin di Pembukuan Usaha.
   /// (Staf tetap mengisi modal saat mencatat penjualan, tetapi tidak melihat hasilnya.)
   bool get canSeeProfit => canManage && !isPersonal;

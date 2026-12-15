@@ -272,7 +272,7 @@ export function shortDate(iso: string): string {
   return `${d} ${MONTHS[m - 1]}`;
 }
 
-/** Ringkasan satu periode. Staf hanya melihat Pemasukan, Piutang, dan Utang. */
+/** Ringkasan satu periode. Staf hanya melihat Penjualan, Piutang, dan Utang. */
 export function formatReport(title: string, business: Biz, s: Record<string, number>): string {
   const fmt = (n: number) => money(n, business.currency);
   const lines = [`<b>${title}</b> · ${esc(business.name)}`];
@@ -280,7 +280,7 @@ export function formatReport(title: string, business: Biz, s: Record<string, num
     lines.push(`Pemasukan: ${fmt(s.total_in ?? 0)}`, `Pengeluaran: ${fmt(s.total_out ?? 0)}`);
     lines.push(`Saldo kas: ${fmt(s.balance ?? 0)}`);
   } else {
-    lines.push(`Pemasukan: ${fmt(s.income_total ?? 0)}`);
+    lines.push(`Penjualan: ${fmt(s.income_total ?? 0)}`);
     if (canSeeProfit(business) && s.net != null) {
       lines.push(`Pengeluaran: ${fmt(s.expense_total ?? 0)}`);
       lines.push(`${s.net >= 0 ? "Laba" : "Rugi"}: ${fmt(Math.abs(s.net))}`);

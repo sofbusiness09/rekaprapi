@@ -46,13 +46,19 @@ class AmountField extends StatefulWidget {
   final String title;
 
   @override
-  State<AmountField> createState() => _AmountFieldState();
+  State<AmountField> createState() => AmountFieldState();
 }
 
-class _AmountFieldState extends State<AmountField> {
+class AmountFieldState extends State<AmountField> {
+  final _focus = FocusNode(debugLabel: 'AmountField');
+  CalcHostState? _host;
+
   @override
   void initState() {
     super.initState();
+    _host = CalcHost.maybeOf(context);
+    _host?.registerField(this);
+    _host?.active.addListener(_syncFocus);
     if (widget.autofocus && useCalcKeypad) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _open();
@@ -60,20 +66,50 @@ class _AmountFieldState extends State<AmountField> {
     }
   }
 
+  @override
+  void dispose() {
+    _host?.active.removeListener(_syncFocus);
+    _host?.unregisterField(this);
+    _focus.dispose();
+    super.dispose();
+  }
+
+  TextEditingController get controller => widget.controller;
+  String get title => widget.title;
+  VoidCallback? get onChanged => widget.onChanged;
+
+  bool get _isActive => _host != null && _host!.active.value == controller;
+
+  /// Kolom yang sedang diisi lewat kalkulator memegang fokus (kursor berkedip dan
+  /// bingkai berbeda); kolom lain tidak.
+  void _syncFocus() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_isActive) {
+        _focus.requestFocus();
+      } else if (_focus.hasFocus) {
+        _focus.unfocus();
+      }
+    });
+  }
+
+  /// Menggeser halaman agar kolom ini terlihat di atas kalkulator.
+  void showOnScreen() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Scrollable.ensureVisible(context,
+          duration: const Duration(milliseconds: 200),
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+    });
+  }
+
   Future<void> _open() async {
     FocusScope.of(context).unfocus();
     // Di halaman catat, kalkulator menempel di bawah halaman (tidak menutupi
     // formulir dan tombol Simpan).
-    final host = CalcHost.maybeOf(context);
+    final host = _host;
     if (host != null) {
-      host.attach(widget.controller, widget.title, widget.onChanged);
-      // Kalkulator memperkecil ruang isian: geser kolom ini agar tetap terlihat.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        Scrollable.ensureVisible(context,
-            duration: const Duration(milliseconds: 200),
-            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
-      });
+      host.attach(this);
       return;
     }
     final result = await showCalcKeypad(
@@ -88,9 +124,17 @@ class _AmountFieldState extends State<AmountField> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: inputPrefs,
+        listenable:
+            Listenable.merge([inputPrefs, if (_host != null) _host!.active]),
         builder: (context, _) => _field(),
       );
+
+  /// Warna bingkai kolom saat dipilih, dipakai juga untuk latar tipis dan kursor.
+  Color _accent(BuildContext context) {
+    final border = widget.decoration.focusedBorder;
+    if (border is OutlineInputBorder) return border.borderSide.color;
+    return Theme.of(context).colorScheme.primary;
+  }
 
   Widget _field() {
     if (!useCalcKeypad) {
@@ -108,16 +152,25 @@ class _AmountFieldState extends State<AmountField> {
         decoration: widget.decoration,
       );
     }
+    final active = _isActive;
+    final accent = _accent(context);
     return TextField(
       controller: widget.controller,
+      focusNode: _focus,
       readOnly: true,
-      showCursor: false,
+      // Kursor berkedip hanya di kolom yang sedang diisi.
+      showCursor: active,
+      cursorColor: accent,
+      cursorWidth: 2.5,
       enableInteractiveSelection: false,
       keyboardType: TextInputType.none,
       textAlign: widget.textAlign,
       onTap: _open,
       style: widget.style,
-      decoration: widget.decoration,
+      decoration: active
+          ? widget.decoration
+              .copyWith(filled: true, fillColor: accent.withValues(alpha: 0.12))
+          : widget.decoration,
     );
   }
 }
@@ -165,6 +218,7 @@ class CalcKeypad extends StatefulWidget {
     required this.onDone,
     this.onChanged,
     this.docked = false,
+    this.hasNext = false,
   });
 
   final String title;
@@ -172,6 +226,9 @@ class CalcKeypad extends StatefulWidget {
   final ValueChanged<int> onDone;
   final ValueChanged<int>? onChanged;
   final bool docked;
+
+  /// Masih ada kolom angka berikutnya: tombol akhir menjadi Lanjut (bukan Selesai).
+  final bool hasNext;
 
   @override
   State<CalcKeypad> createState() => _CalcKeypadState();
@@ -438,9 +495,15 @@ class _CalcKeypadState extends State<CalcKeypad> {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.check_rounded, size: 22),
-                      const SizedBox(width: 6),
-                      Text(tr('Selesai')),
+                      if (widget.hasNext) ...[
+                        Text(tr('Lanjut')),
+                        const SizedBox(width: 6),
+                        const Icon(Icons.arrow_forward_rounded, size: 22),
+                      ] else ...[
+                        const Icon(Icons.check_rounded, size: 22),
+                        const SizedBox(width: 6),
+                        Text(tr('Selesai')),
+                      ],
                     ]),
                   ),
                 ),
@@ -475,12 +538,13 @@ class CalcHost extends StatefulWidget {
 }
 
 class CalcHostState extends State<CalcHost> {
-  TextEditingController? _target;
-  String _title = 'Jumlah';
-  VoidCallback? _onChanged;
+  /// Kolom yang sedang diisi lewat kalkulator (null: kalkulator turun).
+  final active = ValueNotifier<TextEditingController?>(null);
+  AmountFieldState? _current;
+  final _fields = <AmountFieldState>[];
 
   /// Kolom yang sedang diisi lewat kalkulator.
-  TextEditingController? get target => _target;
+  TextEditingController? get target => active.value;
 
   @override
   void initState() {
@@ -491,44 +555,75 @@ class CalcHostState extends State<CalcHost> {
   @override
   void dispose() {
     FocusManager.instance.removeListener(_onFocus);
+    active.dispose();
     super.dispose();
+  }
+
+  void registerField(AmountFieldState f) => _fields.add(f);
+
+  void unregisterField(AmountFieldState f) {
+    _fields.remove(f);
+    if (_current == f) {
+      _current = null;
+      if (active.value == f.controller) active.value = null;
+    }
+  }
+
+  /// Kolom angka berikutnya setelah [from], menurut urutan di layar.
+  AmountFieldState? _after(AmountFieldState from) {
+    double top(AmountFieldState f) {
+      final box = f.context.findRenderObject();
+      return box is RenderBox && box.attached && box.hasSize
+          ? box.localToGlobal(Offset.zero).dy
+          : double.infinity;
+    }
+
+    final ordered = [..._fields.where((f) => f.mounted)]
+      ..sort((a, b) => top(a).compareTo(top(b)));
+    final i = ordered.indexOf(from);
+    return i >= 0 && i + 1 < ordered.length ? ordered[i + 1] : null;
   }
 
   /// Kolom teks biasa aktif: kalkulator turun agar keyboard ponsel yang dipakai.
   void _onFocus() {
-    if (_target == null) return;
+    if (active.value == null) return;
     final ctx = FocusManager.instance.primaryFocus?.context;
     final editable = ctx?.findAncestorWidgetOfExactType<EditableText>();
     if (editable != null && !editable.readOnly) detach();
   }
 
-  void attach(
-      TextEditingController controller, String title, VoidCallback? onChanged) {
-    setState(() {
-      _target = controller;
-      _title = title;
-      _onChanged = onChanged;
-    });
+  /// Menjadikan [field] kolom yang diisi: kalkulator tampil, kursor pindah ke sana.
+  void attach(AmountFieldState field) {
+    final c = field.controller;
+    // Kursor di akhir angka (mengganti teks mengosongkan posisi kursor).
+    c.selection = TextSelection.collapsed(offset: c.text.length);
+    setState(() => _current = field);
+    active.value = c;
+    field.showOnScreen();
   }
 
   void detach() {
-    if (_target == null) return;
-    setState(() => _target = null);
+    if (active.value == null) return;
+    setState(() => _current = null);
+    active.value = null;
   }
 
   void _set(int v) {
-    final c = _target;
+    final c = active.value;
     if (c == null) return;
     final text = v > 0 ? thousands(v) : '';
     if (c.text != text) {
-      c.text = text;
-      _onChanged?.call();
+      c.value = TextEditingValue(
+          text: text, selection: TextSelection.collapsed(offset: text.length));
+      _current?.onChanged?.call();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final target = _target;
+    final target = active.value;
+    final current = _current;
+    final next = current == null ? null : _after(current);
     return Column(children: [
       Expanded(
         // Menggeser isian ke atas/bawah menurunkan kalkulator, seperti keyboard
@@ -544,19 +639,25 @@ class CalcHostState extends State<CalcHost> {
         ),
       ),
       widget.bottomBar,
-      if (target != null)
+      if (target != null && current != null)
         Material(
           color: Theme.of(context).colorScheme.surfaceContainerLow,
           child: CalcKeypad(
             // Kunci per kolom: kalkulator mulai dari nilai kolom yang baru dipilih.
             key: ObjectKey(target),
-            title: _title,
+            title: current.title,
             initial: parseAmount(target.text),
             docked: true,
+            hasNext: next != null,
             onChanged: _set,
             onDone: (v) {
               _set(v);
-              detach();
+              // Ada kolom angka berikutnya: lanjut ke sana; bila tidak, selesai.
+              if (next != null && next.mounted) {
+                attach(next);
+              } else {
+                detach();
+              }
             },
           ),
         ),

@@ -101,7 +101,11 @@ class CategoryBreakdown extends StatefulWidget {
     required this.income,
     required this.onToggle,
     this.previous,
+    this.incomeName,
   });
+
+  /// Nama sisi uang masuk (Penjualan di Pembukuan Usaha); bawaan Pemasukan.
+  final String? incomeName;
 
   final List<Map<String, dynamic>> rows;
   final bool income;
@@ -300,7 +304,8 @@ class _CategoryBreakdownState extends State<CategoryBreakdown> {
         ),
         segments: [
           ButtonSegment(value: false, label: Text(tr('Pengeluaran'))),
-          ButtonSegment(value: true, label: Text(tr('Pemasukan'))),
+          ButtonSegment(
+              value: true, label: Text(widget.incomeName ?? tr('Pemasukan'))),
         ],
         selected: {widget.income},
         onSelectionChanged: (s) => widget.onToggle(s.first),

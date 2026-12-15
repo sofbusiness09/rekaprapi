@@ -246,19 +246,25 @@ class _CashPageState extends State<CashPage> {
                       _SummaryCard(
                           summary: d.summary, business: widget.business),
                       const SizedBox(height: 16),
-                      Wrap(spacing: 8, children: [
-                        for (final f in <(String?, String)>[
-                          (null, tr('Semua')),
-                          ('in', tr('Pemasukan')),
-                          ('out', tr('Pengeluaran')),
-                        ])
-                          ChoiceChip(
-                            label: Text(f.$2),
-                            selected: _typeFilter == f.$1,
-                            onSelected: (_) =>
-                                setState(() => _typeFilter = f.$1),
-                          ),
-                      ]),
+                      // Satu baris yang bisa digeser, seperti filter di tab Utang.
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(children: [
+                          for (final f in <(String?, String)>[
+                            (null, tr('Semua')),
+                            ('in', widget.business.incomeLabel),
+                            ('out', tr('Pengeluaran')),
+                          ]) ...[
+                            ChoiceChip(
+                              label: Text(f.$2),
+                              selected: _typeFilter == f.$1,
+                              onSelected: (_) =>
+                                  setState(() => _typeFilter = f.$1),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                        ]),
+                      ),
                       if (rows.isEmpty)
                         EmptyState(
                           icon: Icons.receipt_long_rounded,
@@ -414,13 +420,15 @@ class _SummaryCard extends StatelessWidget {
       ];
     } else if (business.canSeeProfit) {
       metrics = [
-        _Metric(tr('Pemasukan'), summary.incomeTotal, Brand.income),
+        _Metric(business.incomeLabel, summary.incomeTotal, Brand.income),
         _Metric(tr('Pengeluaran'), summary.expenseTotal, Brand.expense),
         _Metric(summary.net >= 0 ? tr('Laba') : tr('Rugi'), summary.net.abs(),
             summary.net >= 0 ? profitColor(context) : Brand.expense),
       ];
     } else {
-      metrics = [_Metric(tr('Pemasukan'), summary.incomeTotal, Brand.income)];
+      metrics = [
+        _Metric(business.incomeLabel, summary.incomeTotal, Brand.income)
+      ];
     }
     return SoftCard(
       child: Row(children: [
