@@ -54,3 +54,6 @@ app.*.map.json
 *.apk
 *.xapk
 *.aab
+
+# Indeks CodeGraph (lokal)
+.codegraph/
