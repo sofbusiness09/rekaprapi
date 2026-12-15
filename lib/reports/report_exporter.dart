@@ -40,11 +40,15 @@ class ReportExporter {
     required this.businessName,
     required this.cash,
     required this.debts,
+    this.incomeLabel = 'Pemasukan',
   });
 
   final String businessName;
   final CashRepository cash;
   final DebtRepository debts;
+
+  /// Nama uang masuk: Penjualan di Pembukuan Usaha.
+  final String incomeLabel;
 
   Future<_Data> _gather(DateTime from, DateTime to) async {
     final r = await Future.wait([
@@ -92,7 +96,12 @@ class ReportExporter {
     add('Ringkasan', ['Usaha', businessName]);
     add('Ringkasan', ['Mata uang', activeCurrency.label]);
     add('Ringkasan', ['Periode', '${ymd(from)} s/d ${ymd(to)}']);
-    add('Ringkasan', ['Total kas masuk', d.summary.totalIn]);
+    add('Ringkasan', [
+      incomeLabel == 'Pemasukan'
+          ? 'Total kas masuk'
+          : 'Total penjualan (kas masuk)',
+      d.summary.totalIn
+    ]);
     add('Ringkasan', ['Total kas keluar', d.summary.totalOut]);
     add('Ringkasan',
         ['Selisih periode', d.summary.totalIn - d.summary.totalOut]);
@@ -107,7 +116,7 @@ class ReportExporter {
     for (final c in d.byCategory) {
       add('Ringkasan', [
         c['category_name'],
-        c['type'] == 'in' ? 'Pemasukan' : 'Pengeluaran',
+        c['type'] == 'in' ? incomeLabel : 'Pengeluaran',
         (c['tx_count'] as num).toInt(),
         (c['total'] as num).toInt(),
       ]);
@@ -131,7 +140,7 @@ class ReportExporter {
     for (final t in d.cash) {
       add('Kas', [
         ymd(t.date),
-        t.isIn ? 'Pemasukan' : 'Pengeluaran',
+        t.isIn ? incomeLabel : 'Pengeluaran',
         d.categories[t.categoryId] ?? 'Tanpa kategori',
         t.amount,
         t.note ?? '',
@@ -226,7 +235,7 @@ class ReportExporter {
       for (final t in d.cash)
         _csv([
           ymd(t.date),
-          t.isIn ? 'Pemasukan' : 'Pengeluaran',
+          t.isIn ? incomeLabel : 'Pengeluaran',
           d.categories[t.categoryId] ?? 'Tanpa kategori',
           t.amount,
           t.note ?? '',

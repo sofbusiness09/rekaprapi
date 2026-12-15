@@ -37,6 +37,7 @@ class BackupData {
     required this.debts,
     required this.contacts,
     required this.payments,
+    this.incomeLabel = 'Pemasukan',
   });
 
   final String businessName;
@@ -53,6 +54,9 @@ class BackupData {
 
   /// Baris debt_payments mentah: debt_id, amount, paid_on, note, created_by, method.
   final List<Map<String, dynamic>> payments;
+
+  /// Nama uang masuk: Penjualan di Pembukuan Usaha.
+  final String incomeLabel;
 }
 
 String _dateTime(DateTime d) {
@@ -62,6 +66,7 @@ String _dateTime(DateTime d) {
 
 /// Menyusun semua lembar backup dari data usaha. Fungsi murni agar mudah diuji.
 List<BackupSheet> buildBackupSheets(BackupData d) {
+  final incomeLabel = d.incomeLabel;
   String who(String? uid) => (uid == null ? null : d.memberNames[uid]) ?? '-';
   final contactName = {for (final c in d.contacts) c.id: c.name};
   final debtById = {for (final x in d.debts) x.id: x};
@@ -102,7 +107,12 @@ List<BackupSheet> buildBackupSheets(BackupData d) {
     [
       ['Keterangan', 'Nilai'],
       ['Saldo kas saat ini', s.balance],
-      ['Total kas masuk (semua waktu)', s.totalIn],
+      [
+        incomeLabel == 'Pemasukan'
+            ? 'Total kas masuk (semua waktu)'
+            : 'Total penjualan (kas masuk, semua waktu)',
+        s.totalIn
+      ],
       ['Total kas keluar (semua waktu)', s.totalOut],
       ['Total penjualan bersih (semua waktu)', s.salesTotal],
       ['Keuntungan penjualan (semua waktu)', s.profit],
@@ -133,7 +143,7 @@ List<BackupSheet> buildBackupSheets(BackupData d) {
       for (final t in d.cash)
         [
           ymd(t.date),
-          t.isIn ? 'Pemasukan' : 'Pengeluaran',
+          t.isIn ? incomeLabel : 'Pengeluaran',
           d.categories[t.categoryId] ?? 'Tanpa kategori',
           t.amount,
           t.note ?? '',

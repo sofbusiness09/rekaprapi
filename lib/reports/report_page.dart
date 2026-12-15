@@ -190,7 +190,8 @@ class _ReportPageState extends State<ReportPage> {
       final exporter = ReportExporter(
           businessName: widget.business.name,
           cash: widget.cash,
-          debts: widget.debts);
+          debts: widget.debts,
+          incomeLabel: widget.business.isPersonal ? 'Pemasukan' : 'Penjualan');
       if (xlsx) {
         await exporter.exportXlsx(_from, _to);
       } else {

@@ -59,6 +59,7 @@ class BackupService {
       debts: r[4] as List<Debt>,
       contacts: r[5] as List<Contact>,
       payments: r[6] as List<Map<String, dynamic>>,
+      incomeLabel: business.isPersonal ? 'Pemasukan' : 'Penjualan',
     );
   }
 

@@ -47,10 +47,11 @@ Debt _debt({
       extraFee: fee,
     );
 
-BackupData _data() {
+BackupData _data({String incomeLabel = 'Pemasukan'}) {
   final today = DateTime.now();
   final longAgo = DateTime(2020, 1, 5);
   return BackupData(
+    incomeLabel: incomeLabel,
     businessName: 'Toko "Rapi" [A]',
     generatedAt: DateTime(2026, 11, 3, 14, 5),
     generatedBy: 'Budi',
@@ -172,6 +173,14 @@ BackupData _data() {
 }
 
 void main() {
+  test('Pembukuan Usaha: jenis uang masuk bernama Penjualan', () {
+    final kas = buildBackupSheets(_data(incomeLabel: 'Penjualan'))
+        .firstWhere((s) => s.name == 'Kas');
+    final jenis = [for (final r in kas.rows.skip(1)) r[1]];
+    expect(jenis, contains('Penjualan'));
+    expect(jenis, isNot(contains('Pemasukan')));
+  });
+
   group('buildBackupSheets', () {
     final sheets = buildBackupSheets(_data());
     BackupSheet sheet(String n) => sheets.firstWhere((s) => s.name == n);
